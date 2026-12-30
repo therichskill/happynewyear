@@ -1,0 +1,34 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lyrics sync</title>
+<style>body{font-family:sans-serif;background:#1c0f3b;color:#fff;max-width:480px;margin:auto;padding:16px;display:grid;gap:12px;text-align:center}
+textarea,audio{width:100%;box-sizing:border-box}button{padding:16px;border:0;border-radius:99px;font-weight:700}#now{font-size:1.5rem;min-height:4rem}</style>
+<h2>Lyrics sync</h2><p>1) Bol paste karo, har line alag. 2) Start dabao. 3) Har line shuru hote hi TAP dabao. 4) File download karo.</p>
+<textarea id="t" rows="10"></textarea><audio id="a" src="song.mp3" controls></audio>
+<button id="s">Start</button><div id="now"></div><button id="tap">TAP</button><button id="undo">Ek line peeche</button><button id="d">lyrics.lrc download</button>
+<script>
+const C=Object.fromEntries("क:k ख:kh ग:g घ:gh ङ:n च:ch छ:chh ज:j झ:jh ञ:n ट:t ठ:th ड:d ढ:dh ण:n त:t थ:th द:d ध:dh न:n प:p फ:ph ब:b भ:bh म:m य:y र:r ल:l व:v श:sh ष:sh स:s ह:h".split(" ").map(x=>x.split(":")));
+const V=Object.fromEntries("अ:a आ:aa इ:i ई:ee उ:u ऊ:oo ए:e ऐ:ai ओ:o औ:au ऑ:o ऋ:ri".split(" ").map(x=>x.split(":")));
+const M=Object.fromEntries("ा:a ि:i ी:i ु:u ू:oo े:e ै:ai ो:o ौ:au ॉ:o ृ:ri".split(" ").map(x=>x.split(":")));
+function word(w){
+  const u=[];
+  for(const ch of w.normalize("NFD").replace(/\u093c/g,"")){
+    const last=u[u.length-1];
+    if(C[ch])u.push({c:C[ch],v:"a",auto:true});
+    else if(V[ch])u.push({c:"",v:V[ch]});
+    else if(M[ch]&&last){last.v=M[ch];last.auto=false}
+    else if(ch==="्"&&last){last.v="";last.auto=false}
+    else if((ch==="ं"||ch==="ँ")&&last)last.n="n";
+    else u.push({c:ch,v:""});
+  }
+  for(let i=u.length-1;i>0;i--){const x=u[i],p=u[i-1],nx=u[i+1];
+    if(x.auto&&!x.n&&(!nx||(p.v&&nx.c&&nx.v&&!nx.auto)))x.v=""}
+  return u.map(x=>x.c+x.v+(x.n||"")).join("");
+}
+const roman=s=>s.replace(/[\u0900-\u0963\u0971-\u097f]+/g,word).replace(/[।॥]/g,"");
+let lines=[],out=[];
+const show=()=>now.textContent=out.length<lines.length?"Agli: "+lines[out.length]:"Ho gaya, download karo";
+s.onclick=()=>{lines=t.value.replace(/\[[^\]]*\]|\d\d:\d\d:\d\d/g,"").split(/\n|।/).map(x=>roman(x).trim()).filter(Boolean);out=[];a.currentTime=0;a.play();show()};
+tap.onclick=()=>{if(out.length>=lines.length)return;const x=a.currentTime;
+  out.push(`[${String(x/60|0).padStart(2,"0")}:${(x%60).toFixed(2).padStart(5,"0")}]${lines[out.length]}`);show()};
+undo.onclick=()=>{out.pop();a.currentTime=Math.max(0,a.currentTime-6);show()};
+d.onclick=()=>{const l=document.createElement("a");l.href=URL.createObjectURL(new Blob([out.join("\n")],{type:"text/plain"}));l.download="lyrics.lrc";l.click()};
+</script>
